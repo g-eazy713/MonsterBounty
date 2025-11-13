@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from "react";
 import hunterImages from "../components/hunterImages"; // fallback images
+import BountyHunterList from "../components/BountyHunterList.jsx";
+import Modal from "../components/Modal.jsx"; // simple modal component
 
 export default function BountyHunterBoard() {
     const [hunters, setHunters] = useState([]);
     const [editingHunterId, setEditingHunterId] = useState(null);
     const [editingData, setEditingData] = useState({});
+    const [modalHunter, setModalHunter] = useState(null);
 
     // Fetch hunters from backend
     const fetchHunters = async () => {
@@ -22,7 +25,7 @@ export default function BountyHunterBoard() {
         fetchHunters();
     }, []);
 
-    // Start editing a hunter
+    // Start editing
     const startEditing = (hunter) => {
         setEditingHunterId(hunter.id);
         setEditingData({
@@ -30,43 +33,33 @@ export default function BountyHunterBoard() {
             age: hunter.age,
             weapon: hunter.weapon,
             experience: hunter.experience,
-            imageUrl: hunter.imageUrl, // URL now editable
+            imageUrl: hunter.imageUrl,
         });
     };
 
-    // Save updated hunter (JSON PUT)
+    // Save edit
     const handleSave = async (id) => {
         try {
             const res = await fetch(`http://localhost:8080/api/bountyhunters/${id}`, {
                 method: "PUT",
-                headers: {
-                    "Content-Type": "application/json",
-                },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(editingData),
             });
-
             if (!res.ok) throw new Error("Failed to update");
-
             fetchHunters();
             setEditingHunterId(null);
-
         } catch (err) {
             console.error(err);
             alert("Update failed");
         }
     };
 
-    // Delete a hunter with confirmation
+    // Delete hunter
     const handleDelete = async (id) => {
         if (!window.confirm("Are you sure you want to delete this bounty hunter?")) return;
-
         try {
-            const res = await fetch(`http://localhost:8080/api/bountyhunters/${id}`, {
-                method: "DELETE",
-            });
-
+            const res = await fetch(`http://localhost:8080/api/bountyhunters/${id}`, { method: "DELETE" });
             if (!res.ok) throw new Error("Failed to delete");
-
             fetchHunters();
         } catch (err) {
             console.error(err);
@@ -74,141 +67,39 @@ export default function BountyHunterBoard() {
         }
     };
 
+    // Open modal
+    const openModal = (hunter) => setModalHunter(hunter);
+    const closeModal = () => setModalHunter(null);
+
     return (
         <div className="bounty-board container py-4">
-            <h2 className="page-title mb-4 text-warning text-center">
-                Bounty Hunter Board
-            </h2>
+            <h2 className="page-title mb-4 text-warning text-center">Bounty Hunter Board</h2>
 
-            <div className="hunter-grid">
-                {hunters.map((hunter) => (
-                    <div key={hunter.id} className="hunter-card">
+            <BountyHunterList
+                hunters={hunters}
+                fetchHunters={fetchHunters}
+                editingHunterId={editingHunterId}
+                editingData={editingData}
+                setEditingData={setEditingData}
+                startEditing={startEditing}
+                handleSave={handleSave}
+                handleDelete={handleDelete}
+                openModal={openModal}
+            />
 
-                        {editingHunterId === hunter.id ? (
-                            <div className="hunter-edit-form">
-
-                                {/* IMAGE PREVIEW */}
-                                {editingData.imageUrl && (
-                                    <img
-                                        src={editingData.imageUrl}
-                                        alt="Preview"
-                                        className="image-preview"
-                                    />
-                                )}
-
-                                {/* EDIT FIELDS */}
-                                <input
-                                    type="text"
-                                    value={editingData.name}
-                                    onChange={(e) =>
-                                        setEditingData({
-                                            ...editingData,
-                                            name: e.target.value,
-                                        })
-                                    }
-                                    placeholder="Name"
-                                />
-
-                                <input
-                                    type="number"
-                                    value={editingData.age}
-                                    onChange={(e) =>
-                                        setEditingData({
-                                            ...editingData,
-                                            age: e.target.value,
-                                        })
-                                    }
-                                    placeholder="Age"
-                                />
-
-                                <input
-                                    type="text"
-                                    value={editingData.weapon}
-                                    onChange={(e) =>
-                                        setEditingData({
-                                            ...editingData,
-                                            weapon: e.target.value,
-                                        })
-                                    }
-                                    placeholder="Weapon"
-                                />
-
-                                <textarea
-                                    value={editingData.experience}
-                                    onChange={(e) =>
-                                        setEditingData({
-                                            ...editingData,
-                                            experience: e.target.value,
-                                        })
-                                    }
-                                    placeholder="Experience"
-                                />
-
-                                {/* NEW IMAGE URL FIELD */}
-                                <input
-                                    type="text"
-                                    placeholder="Image URL"
-                                    value={editingData.imageUrl || ""}
-                                    onChange={(e) =>
-                                        setEditingData({
-                                            ...editingData,
-                                            imageUrl: e.target.value,
-                                        })
-                                    }
-                                />
-
-                                <div className="edit-buttons">
-                                    <button
-                                        className="btn btn-success"
-                                        onClick={() => handleSave(hunter.id)}
-                                    >
-                                        Save
-                                    </button>
-
-                                    <button
-                                        className="btn btn-secondary"
-                                        onClick={() => setEditingHunterId(null)}
-                                    >
-                                        Cancel
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <>
-                                {/* DISPLAY IMAGE */}
-                                <img
-                                    src={hunter.imageUrl || hunterImages[hunter.id]}
-                                    alt={hunter.name}
-                                    className="hunter-image"
-                                />
-
-                                <div className="hunter-info">
-                                    <h5>{hunter.name}</h5>
-                                    <p>Weapon: {hunter.weapon}</p>
-                                    <p>Age: {hunter.age}</p>
-                                    <p>{hunter.experience}</p>
-                                </div>
-
-                                <div className="hunter-actions">
-                                    <button
-                                        className="btn btn-warning"
-                                        onClick={() => startEditing(hunter)}
-                                    >
-                                        Edit
-                                    </button>
-                                    <button
-                                        className="btn btn-danger"
-                                        onClick={() => handleDelete(hunter.id)}
-                                    >
-                                        Delete
-                                    </button>
-                                </div>
-                            </>
-                        )}
-
-                    </div>
-                ))}
-            </div>
+            {modalHunter && (
+                <Modal onClose={closeModal}>
+                    <img
+                        src={modalHunter.imageUrl || hunterImages[modalHunter.id]}
+                        alt={modalHunter.name}
+                        style={{ width: "100%", maxHeight: "80vh", objectFit: "contain" }}
+                    />
+                    <h3 className="mt-3">{modalHunter.name}</h3>
+                    <p>Weapon: {modalHunter.weapon}</p>
+                    <p>Age: {modalHunter.age}</p>
+                    <p>Experience: {modalHunter.experience}</p>
+                </Modal>
+            )}
         </div>
     );
 }
